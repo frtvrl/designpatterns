@@ -92,6 +92,13 @@ class SingletonTest {
     }
 
     @Test
+    void doubleCheckedLockingPublishesThroughAVolatileField() throws NoSuchFieldException {
+        var instance = DoubleCheckedLockingSingleton.class.getDeclaredField("instance");
+        assertTrue(Modifier.isVolatile(instance.getModifiers()),
+                "Readers on the fast path rely on volatile publication");
+    }
+
+    @Test
     @Timeout(15)
     void doubleCheckedLockingRechecksAfterWaitingForTheMonitor() throws Exception {
         var type = DoubleCheckedLockingSingleton.class;

@@ -17,15 +17,15 @@ public final class CedarBankFactory implements PaymentFactory<Map<String, String
     public ResponseParser<Map<String, String>> createResponseParser() {
         return (expectedReference, response) -> {
             if (response == null || !response.keySet().equals(Set.of("order", "code"))) {
-                throw new IllegalStateException("Invalid Cedar response fields");
+                throw new PaymentProtocolException("Invalid Cedar response fields");
             }
             if (!expectedReference.equals(response.get("order"))) {
-                throw new IllegalStateException("Cedar order mismatch");
+                throw new PaymentProtocolException("Cedar order mismatch");
             }
             return switch (response.get("code")) {
                 case "00" -> PaymentStatus.APPROVED;
                 case "05" -> PaymentStatus.DECLINED;
-                case null, default -> throw new IllegalStateException("Unknown Cedar code");
+                case null, default -> throw new PaymentProtocolException("Unknown Cedar code");
             };
         };
     }

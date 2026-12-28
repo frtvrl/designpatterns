@@ -3,6 +3,7 @@ package com.vural;
 import com.vural.payment.CedarBankFactory;
 import com.vural.payment.Payment;
 import com.vural.payment.PaymentClient;
+import com.vural.payment.PaymentProtocolException;
 import com.vural.payment.WillowBankFactory;
 import java.util.HashMap;
 import java.util.Map;
@@ -37,7 +38,7 @@ class PaymentResponseTest {
     @MethodSource("invalidCedarReplies")
     void cedarRejectsInvalidOrUnrelatedReplies(Map<String, String> reply) {
         var client = new PaymentClient<>(new CedarBankFactory(), request -> reply);
-        assertThrows(IllegalStateException.class, () -> client.pay(ORDER));
+        assertThrows(PaymentProtocolException.class, () -> client.pay(ORDER));
     }
 
     @ParameterizedTest
@@ -48,6 +49,6 @@ class PaymentResponseTest {
     })
     void willowRejectsInvalidOrUnrelatedReplies(String reply) {
         var client = new PaymentClient<>(new WillowBankFactory(), request -> reply);
-        assertThrows(IllegalStateException.class, () -> client.pay(ORDER));
+        assertThrows(PaymentProtocolException.class, () -> client.pay(ORDER));
     }
 }

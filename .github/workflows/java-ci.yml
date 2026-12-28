@@ -2,7 +2,7 @@ name: Java 25 CI
 
 on:
   push:
-    branches: [gh-08/java25-build]
+    branches: [main, gh-08/java25-build]
   pull_request:
     branches: [main, gh-08/java25-build]
 
@@ -50,18 +50,29 @@ jobs:
           from pathlib import Path
           import xml.etree.ElementTree as ET
 
-          headless = swing = 0
+          # New tests may increase the totals, but cannot mask a lost suite.
+          minimums = {
+              "com.vural.AbstractFactoryTest": 8,
+              "com.vural.FactoryDemoTest": 5,
+              "com.vural.FactoryMethodTest": 9,
+              "com.vural.PaymentClientTest": 19,
+              "com.vural.PaymentResponseTest": 17,
+              "com.vural.SimpleFactoryTest": 11,
+              "com.vural.SingletonTest": 17,
+              "com.vural.SwingWindowIT": 1,
+          }
+          counts = {}
           for path in Path("target/surefire-reports").glob("TEST-*.xml"):
               suite = ET.parse(path).getroot()
               if any(int(suite.attrib[key]) for key in ("failures", "errors", "skipped")):
                   raise SystemExit(f"Failed or skipped tests in {path.name}")
-              count = int(suite.attrib["tests"])
-              if suite.attrib["name"] == "com.vural.SwingWindowIT":
-                  swing += count
-              else:
-                  headless += count
-          if headless < 85 or swing < 1:
-              raise SystemExit(f"Incomplete test run: {headless} headless, {swing} Swing")
+              counts[suite.attrib["name"]] = int(suite.attrib["tests"])
+          for name, minimum in minimums.items():
+              actual = counts.get(name, 0)
+              if actual < minimum:
+                  raise SystemExit(f"{name}: expected at least {minimum} tests, found {actual}")
+          swing = counts["com.vural.SwingWindowIT"]
+          headless = sum(counts.values()) - swing
 
           report = Path("target/site/jacoco")
           for name in ("index.html", "jacoco.xml", "jacoco.csv"):

@@ -16,19 +16,19 @@ public final class WillowBankFactory implements PaymentFactory<String> {
     public ResponseParser<String> createResponseParser() {
         return (expectedReference, response) -> {
             if (response == null) {
-                throw new IllegalStateException("Missing Willow response");
+                throw new PaymentProtocolException("Missing Willow response");
             }
             String[] fields = response.split("\\|", -1);
             if (fields.length != 3 || !"RESULT".equals(fields[0])) {
-                throw new IllegalStateException("Invalid Willow response format");
+                throw new PaymentProtocolException("Invalid Willow response format");
             }
             if (!expectedReference.equals(fields[1])) {
-                throw new IllegalStateException("Willow order mismatch");
+                throw new PaymentProtocolException("Willow order mismatch");
             }
             return switch (fields[2]) {
                 case "ACCEPT" -> PaymentStatus.APPROVED;
                 case "REJECT" -> PaymentStatus.DECLINED;
-                default -> throw new IllegalStateException("Unknown Willow result");
+                default -> throw new PaymentProtocolException("Unknown Willow result");
             };
         };
     }

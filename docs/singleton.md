@@ -74,7 +74,9 @@ holds the class monitor, waits for another thread to block on it, then
 initializes the instance while still holding the monitor. When the waiting
 thread enters, it must return the existing object. This tests the second
 check. Visibility on the unlocked path follows from the volatile write and
-subsequent read under the Java Memory Model.
+subsequent read under the Java Memory Model. A separate test checks that
+the field remains volatile. A passing concurrency test alone cannot establish
+that guarantee.
 
 ## Further reading
 

@@ -97,8 +97,9 @@ format can be tested independently and the client can reuse both products.
 
 A well-formed rejection returns `DECLINED`. A missing, malformed or
 unrecognized reply, or a reply for another order, raises
-`IllegalStateException`. Transport failures propagate without automatic
-retries. A lost reply leaves the payment outcome unknown.
+[PaymentProtocolException](../src/main/java/com/vural/payment/PaymentProtocolException.java).
+The transport is responsible for timeouts. Its exceptions propagate unchanged
+and the client never retries automatically. A lost reply leaves the outcome unknown.
 
 This exercise models only message conversion and correlation. A real
 integration would also need authentication, idempotency, durable state and

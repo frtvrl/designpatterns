@@ -1,0 +1,9 @@
+# Maven and compiler output
+target/
+out/
+*.class
+
+# Local IDE and operating system files
+.idea/
+*.iml
+.DS_Store

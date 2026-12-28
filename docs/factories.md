@@ -41,6 +41,104 @@ thread. [SwingWindowIT](../src/test/java/com/vural/SwingWindowIT.java) runs
 separately from the default suite. It clicks the single visible button and
 checks that the frame is disposed. The JVM stays available to other windows.
 
+## Simple Factory
+
+[ShapeFactory](../src/main/java/com/vural/simplefactory/ShapeFactory.java)
+parses external names once and switches on a closed set of types. Adding a
+shape changes the enum and the switch. This is a small cost when the set is stable.
+
+```mermaid
+classDiagram
+    direction TB
+    class ShapeType {
+        <<enumeration>>
+        CIRCLE
+        RECTANGLE
+        SQUARE
+    }
+    class ShapeFactory {
+        +getShape(String name) Shape
+        +create(ShapeType type) Shape
+    }
+    class Shape {
+        <<interface>>
+        +draw()
+    }
+    ShapeFactory ..> ShapeType : selects by
+    ShapeFactory ..> Shape : returns
+    Shape <|.. Circle
+    Shape <|.. Rectangle
+    Shape <|.. Square
+```
+
+## Factory Method
+
+[Dialog](../src/main/java/com/vural/factorymethod/dialog/Dialog.java) owns
+the final rendering method. Each subclass overrides only the creation step.
+The chosen button decides how to render itself.
+
+```mermaid
+classDiagram
+    direction TB
+    class Dialog {
+        <<abstract>>
+        +renderWindow()
+        +createButton() Button*
+    }
+    class Button {
+        <<interface>>
+        +render()
+    }
+    Dialog <|-- HtmlDialog
+    Dialog <|-- SwingDialog
+    Dialog ..> Button : renders
+    HtmlDialog ..> HtmlButton : creates
+    SwingDialog ..> SwingButton : creates
+    Button <|.. HtmlButton
+    Button <|.. SwingButton
+```
+
+## Abstract Factory
+
+[Application](../src/main/java/com/vural/abstractfactory/Application.java)
+receives a factory at construction and keeps both products for repainting.
+The diagram shows the interfaces the application knows. The concrete pairs
+are listed below it.
+
+```mermaid
+classDiagram
+    direction TB
+    class Application {
+        +paint()
+    }
+    class GUIFactory {
+        <<interface>>
+        +createButton() Button
+        +createCheckbox() Checkbox
+    }
+    class Button {
+        <<interface>>
+        +paint()
+    }
+    class Checkbox {
+        <<interface>>
+        +paint()
+    }
+    Application ..> GUIFactory : constructor
+    GUIFactory <|.. MacOSFactory
+    GUIFactory <|.. WindowsFactory
+    Application --> Button
+    Application --> Checkbox
+```
+
+| Factory | Button | Checkbox |
+| --- | --- | --- |
+| [MacOSFactory](../src/main/java/com/vural/abstractfactory/factories/MacOSFactory.java) | `MacOSButton` | `MacOSCheckbox` |
+| [WindowsFactory](../src/main/java/com/vural/abstractfactory/factories/WindowsFactory.java) | `WindowsButton` | `WindowsCheckbox` |
+
+The `Button` here exposes `paint()`. The Factory Method example has a separate
+`Button` interface in its own package with a `render()` method.
+
 ## Migration notes
 
 - `shapefactory` and `shapeabstract` are now [simplefactory](../src/main/java/com/vural/simplefactory).

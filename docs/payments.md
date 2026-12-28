@@ -36,6 +36,46 @@ such as 0.01 and 1.00 without floating-point rounding. References use 1–40
 ASCII letters, digits, hyphens or underscores so they cannot inject a field
 separator or a newline.
 
+## Payment classes
+
+```mermaid
+classDiagram
+    direction LR
+    class PaymentFactory~M~ {
+        <<interface>>
+        +createRequestBuilder() RequestBuilder
+        +createResponseParser() ResponseParser
+    }
+    class PaymentClient~M~ {
+        +pay(payment) PaymentStatus
+    }
+    class RequestBuilder~M~ {
+        <<interface>>
+        +build(payment) M
+    }
+    class ResponseParser~M~ {
+        <<interface>>
+        +parse(reference, reply) PaymentStatus
+    }
+    class Transport~M~ {
+        <<interface>>
+        +exchange(request) M
+    }
+    CedarBankFactory ..|> PaymentFactory
+    WillowBankFactory ..|> PaymentFactory
+    PaymentClient ..> PaymentFactory : constructor
+    PaymentClient --> RequestBuilder
+    PaymentClient --> ResponseParser
+    PaymentClient --> Transport
+```
+
+`M` is the message type for one provider. Cedar uses `Map<String, String>`
+and Willow uses `String`. The builder and parser are nested interfaces of
+`PaymentFactory`. The caller supplies `PaymentClient.Transport` separately,
+so a test can replace the exchange with a local function.
+
+[See the order of calls](../README.md#one-client-two-protocols)
+
 ## Why Abstract Factory?
 
 [PaymentClient](../src/main/java/com/vural/payment/PaymentClient.java) obtains

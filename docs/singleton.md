@@ -33,6 +33,34 @@ everyone. All five examples now live in `com.vural.singleton` and expose
 `getInstance()` without a writable `value` field. The old threaded demos are
 combined in `com.vural.Main`.
 
+## Two callers, one instance
+
+Both callers can observe a null reference before either enters the synchronized
+block. In this example A wins the monitor. B must read the volatile field again
+after acquiring the same monitor.
+
+```mermaid
+sequenceDiagram
+    participant A as Caller A
+    participant L as Class monitor
+    participant B as Caller B
+    Note over A,B: Both read null on the fast path
+    A->>L: Acquire
+    B->>L: Request entry
+    Note over B: Wait for A
+    Note over A: Recheck, construct and publish
+    A->>L: Release
+    L-->>B: Acquire
+    Note over B: Recheck and reuse the instance
+    B->>L: Release
+```
+
+In [DoubleCheckedLockingSingleton](../src/main/java/com/vural/singleton/DoubleCheckedLockingSingleton.java),
+the second read resolves this race. The volatile field also makes the published
+object visible to later callers that skip the synchronized block.
+[HolderSingleton](../src/main/java/com/vural/singleton/HolderSingleton.java)
+delegates lazy initialization to the JVM and avoids this explicit protocol.
+
 ## How the tests distinguish identity from initialization
 
 [SingletonTest](../src/test/java/com/vural/SingletonTest.java) checks reference

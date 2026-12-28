@@ -1,0 +1,101 @@
+name: Java 25 CI
+
+on:
+  push:
+    branches: [main, gh-08/java25-build]
+  pull_request:
+    branches: [main, gh-08/java25-build]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, test and measure coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Temurin 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Compile and run headless tests
+        run: ./mvnw -B -ntp -Djava.awt.headless=true clean verify
+
+      - name: Run Swing on a virtual display and regenerate combined coverage
+        run: |
+          if ! command -v xvfb-run || ! command -v xauth; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends xvfb xauth
+          fi
+          # Keep the first run's Surefire XML and append to its JaCoCo data.
+          xvfb-run -a ./mvnw -B -ntp -Djava.awt.headless=false -Dtest=SwingWindowIT -Djacoco.append=true verify
+
+      - name: Verify both suites and summarize coverage
+        shell: bash
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          # New tests may increase the totals, but cannot mask a lost suite.
+          minimums = {
+              "com.vural.AbstractFactoryTest": 8,
+              "com.vural.FactoryDemoTest": 5,
+              "com.vural.FactoryMethodTest": 9,
+              "com.vural.PaymentClientTest": 19,
+              "com.vural.PaymentResponseTest": 17,
+              "com.vural.SimpleFactoryTest": 11,
+              "com.vural.SingletonTest": 17,
+              "com.vural.SwingWindowIT": 1,
+          }
+          counts = {}
+          for path in Path("target/surefire-reports").glob("TEST-*.xml"):
+              suite = ET.parse(path).getroot()
+              if any(int(suite.attrib[key]) for key in ("failures", "errors", "skipped")):
+                  raise SystemExit(f"Failed or skipped tests in {path.name}")
+              counts[suite.attrib["name"]] = int(suite.attrib["tests"])
+          for name, minimum in minimums.items():
+              actual = counts.get(name, 0)
+              if actual < minimum:
+                  raise SystemExit(f"{name}: expected at least {minimum} tests, found {actual}")
+          swing = counts["com.vural.SwingWindowIT"]
+          headless = sum(counts.values()) - swing
+
+          report = Path("target/site/jacoco")
+          for name in ("index.html", "jacoco.xml", "jacoco.csv"):
+              if not (report / name).stat().st_size:
+                  raise SystemExit(f"Empty coverage report: {name}")
+          root = ET.parse(report / "jacoco.xml").getroot()
+          if len(root.findall("sessioninfo")) < 2:
+              raise SystemExit("Expected JaCoCo data from both test runs")
+
+          print(f"## {headless + swing} tests passed ({headless} headless, {swing} Swing)\n")
+          print("| JaCoCo | Covered | Total | Coverage |")
+          print("| --- | ---: | ---: | ---: |")
+          for kind in ("LINE", "BRANCH"):
+              counter = root.find(f"counter[@type='{kind}']")
+              covered = int(counter.attrib["covered"])
+              total = covered + int(counter.attrib["missed"])
+              print(f"| {kind.title()} | {covered} | {total} | {covered / total:.2%} |")
+          PY
+
+      - name: Upload JaCoCo HTML, XML and CSV
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jacoco-java-25
+          path: target/site/jacoco/
+          if-no-files-found: error
+          retention-days: 14

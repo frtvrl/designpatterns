@@ -64,3 +64,8 @@ checks that the frame is disposed. The JVM stays available to other windows.
 - [Factory Method in Java](https://refactoring.guru/design-patterns/factory-method/java/example)
 - [Abstract Factory in Java](https://refactoring.guru/design-patterns/abstract-factory/java/example)
 - [Java 25 Swing threading policy](https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/javax/swing/package-summary.html#threading)
+
+## Backend example
+
+[One payment client, two fictional banks](payments.md) pairs a request builder
+and a response parser for each bank and tests both against a shared workflow.

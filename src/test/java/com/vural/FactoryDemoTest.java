@@ -2,6 +2,7 @@ package com.vural;
 
 import com.vural.abstractfactory.AbstractFactoryDemo;
 import com.vural.factorymethod.FactoryMethodDemo;
+import com.vural.payment.PaymentDemo;
 import com.vural.simplefactory.SimpleFactoryDemo;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -33,6 +34,12 @@ class FactoryDemoTest {
                 outputOf(() -> AbstractFactoryDemo.main(new String[]{"macos"})));
         assertEquals(List.of("You have created WindowsButton.", "You have created WindowsCheckbox."),
                 outputOf(() -> AbstractFactoryDemo.main(new String[]{"windows"})));
+    }
+
+    @Test
+    void paymentDemoShowsBothSimulatedOutcomes() {
+        assertEquals(List.of("Cedar simulation: APPROVED", "Willow simulation: DECLINED"),
+                outputOf(() -> PaymentDemo.main(new String[0])));
     }
 
     @Test
